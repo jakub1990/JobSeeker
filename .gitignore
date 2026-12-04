@@ -1,0 +1,21 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Secrets and local configuration
+.env*
+!.env.example
+firebase-applet-config.json
+
+# Personal data: local database, CVs, exports
+data/
+*.db
+*.db-*
+*.pdf
+*.docx
+*.csv
+jobseeker-*.json
+.claude/

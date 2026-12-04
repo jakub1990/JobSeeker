@@ -1,0 +1,407 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidWorkMode(mode) {
+      return mode in ['zdalnie', 'hybrydowo', 'stacjonarnie', 'nieokreślony'];
+    }
+
+    function isValidStage(stage) {
+      return stage in [
+        'nowa',
+        'pominięta',
+        'wysłane',
+        'screening',
+        'rozmowa_techniczna',
+        'oferta',
+        'odmowa',
+        'zawieszone'
+      ];
+    }
+
+    function isValidEventType(ev) {
+      return ev in ['created', 'status_change', 'cv_sent', 'follow_up', 'duplicate_merged'];
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'fullName',
+          'headline',
+          'cvText',
+          'defaultCvVersion',
+          'preferredWorkModes',
+          'minScoreThreshold',
+          'followUpBusinessDays',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'fullName',
+          'headline',
+          'cvText',
+          'defaultCvVersion',
+          'preferredWorkModes',
+          'minScoreThreshold',
+          'followUpBusinessDays',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.fullName is string && data.fullName.size() <= 160
+        && data.headline is string && data.headline.size() <= 240
+        && data.cvText is string && data.cvText.size() <= 30000
+        && data.defaultCvVersion is string && data.defaultCvVersion.size() <= 160
+        && data.preferredWorkModes is list
+        && data.preferredWorkModes.size() <= 4
+        && data.preferredWorkModes.hasOnly(['zdalnie', 'hybrydowo', 'stacjonarnie', 'nieokreślony'])
+        && data.minScoreThreshold is number && data.minScoreThreshold >= 0 && data.minScoreThreshold <= 100
+        && data.followUpBusinessDays is number && data.followUpBusinessDays >= 1 && data.followUpBusinessDays <= 30
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobOffer(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'numericId',
+          'title',
+          'company',
+          'location',
+          'workMode',
+          'source',
+          'url',
+          'canonicalUrl',
+          'urlHash',
+          'fingerprintHash',
+          'titleCompanyHash',
+          'description',
+          'salary',
+          'stage',
+          'matchScore',
+          'matchSummary',
+          'strengths',
+          'gaps',
+          'applicationDraft',
+          'draftTarget',
+          'cvVersion',
+          'channel',
+          'recruiterContact',
+          'sentAt',
+          'lastFollowUpAt',
+          'lastStageChangeAt',
+          'duplicateSources',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'numericId',
+          'title',
+          'company',
+          'location',
+          'workMode',
+          'source',
+          'url',
+          'canonicalUrl',
+          'urlHash',
+          'fingerprintHash',
+          'titleCompanyHash',
+          'description',
+          'salary',
+          'stage',
+          'matchScore',
+          'matchSummary',
+          'strengths',
+          'gaps',
+          'applicationDraft',
+          'draftTarget',
+          'cvVersion',
+          'channel',
+          'recruiterContact',
+          'sentAt',
+          'lastFollowUpAt',
+          'lastStageChangeAt',
+          'duplicateSources',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.numericId is number && data.numericId >= 1
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 200
+        && data.location is string && data.location.size() <= 240
+        && data.workMode is string && data.workMode.size() <= 32 && isValidWorkMode(data.workMode)
+        && data.source is string && data.source.size() <= 120
+        && data.url is string && data.url.size() <= 2000
+        && data.canonicalUrl is string && data.canonicalUrl.size() <= 2000
+        && data.urlHash is string && data.urlHash.size() <= 128
+        && data.fingerprintHash is string && data.fingerprintHash.size() >= 1 && data.fingerprintHash.size() <= 128
+        && data.titleCompanyHash is string && data.titleCompanyHash.size() >= 1 && data.titleCompanyHash.size() <= 128
+        && data.description is string && data.description.size() <= 15000
+        && data.salary is string && data.salary.size() <= 200
+        && data.stage is string && data.stage.size() <= 32 && isValidStage(data.stage)
+        && (data.matchScore == null || (data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 100))
+        && data.matchSummary is string && data.matchSummary.size() <= 2000
+        && isValidStringList(data.strengths, 20)
+        && isValidStringList(data.gaps, 20)
+        && data.applicationDraft is string && data.applicationDraft.size() <= 8000
+        && data.draftTarget is string && data.draftTarget.size() <= 160
+        && data.cvVersion is string && data.cvVersion.size() <= 160
+        && data.channel is string && data.channel.size() <= 160
+        && data.recruiterContact is string && data.recruiterContact.size() <= 240
+        && (data.sentAt == null || (data.sentAt is string && data.sentAt.size() <= 64))
+        && (data.lastFollowUpAt == null || (data.lastFollowUpAt is string && data.lastFollowUpAt.size() <= 64))
+        && data.lastStageChangeAt is string && data.lastStageChangeAt.size() <= 64
+        && isValidStringList(data.duplicateSources, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHistoryEntry(data, userId, jobId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'jobDocId',
+          'fromStage',
+          'toStage',
+          'note',
+          'cvVersion',
+          'channel',
+          'eventType',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'jobDocId',
+          'fromStage',
+          'toStage',
+          'note',
+          'cvVersion',
+          'channel',
+          'eventType',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidId(data.jobDocId)
+        && data.jobDocId == jobId
+        && (data.fromStage == null || (data.fromStage is string && data.fromStage.size() <= 32 && isValidStage(data.fromStage)))
+        && data.toStage is string && data.toStage.size() <= 32 && isValidStage(data.toStage)
+        && data.note is string && data.note.size() <= 1000
+        && data.cvVersion is string && data.cvVersion.size() <= 160
+        && data.channel is string && data.channel.size() <= 160
+        && data.eventType is string && data.eventType.size() <= 32 && isValidEventType(data.eventType)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidImportLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'sourceName',
+          'totalFetched',
+          'addedCount',
+          'duplicateCount',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'sourceName',
+          'totalFetched',
+          'addedCount',
+          'duplicateCount',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 160
+        && data.totalFetched is number && data.totalFetched >= 0
+        && data.addedCount is number && data.addedCount >= 0
+        && data.duplicateCount is number && data.duplicateCount >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDismissedOffer(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'urlHash',
+          'fingerprintHash',
+          'titleCompanyHash',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'urlHash',
+          'fingerprintHash',
+          'titleCompanyHash',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.urlHash is string && data.urlHash.size() <= 128
+        && data.fingerprintHash is string && data.fingerprintHash.size() >= 1 && data.fingerprintHash.size() <= 128
+        && data.titleCompanyHash is string && data.titleCompanyHash.size() >= 1 && data.titleCompanyHash.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId}/profile/{profileId} {
+      allow get: if isOwner(userId) && isValidId(userId) && profileId == 'main';
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && profileId == 'main'
+        && isValidProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && profileId == 'main'
+        && isValidProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'headline',
+          'cvText',
+          'defaultCvVersion',
+          'preferredWorkModes',
+          'minScoreThreshold',
+          'followUpBusinessDays',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/jobs/{jobId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(jobId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(jobId)
+        && isValidJobOffer(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(jobId)
+        && isValidJobOffer(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: AI analysis save (with optional auto-skip below 50 & description enrichment)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'description',
+            'salary',
+            'matchScore',
+            'matchSummary',
+            'strengths',
+            'gaps',
+            'applicationDraft',
+            'draftTarget',
+            'stage',
+            'lastStageChangeAt',
+            'updatedAt'
+          ])
+          ||
+          // Action: Draft save
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'applicationDraft',
+            'draftTarget',
+            'updatedAt'
+          ])
+          ||
+          // Action: Stage / CV Sent / Follow-up update
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stage',
+            'cvVersion',
+            'channel',
+            'recruiterContact',
+            'sentAt',
+            'lastFollowUpAt',
+            'lastStageChangeAt',
+            'updatedAt'
+          ])
+          ||
+          // Action: Duplicate source merge
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'duplicateSources',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(jobId);
+
+      match /history/{historyId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(jobId)
+          && isValidId(historyId)
+          && get(/databases/$(database)/documents/users/$(userId)/jobs/$(jobId)).data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(jobId)
+          && isValidId(historyId)
+          && isValidHistoryEntry(incoming(), userId, jobId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/jobs/$(jobId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)/jobs/$(jobId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    match /users/{userId}/importLogs/{logId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(logId)
+        && isValidImportLog(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/dismissedOffers/{dismissId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(dismissId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(dismissId)
+        && isValidDismissedOffer(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(dismissId);
+    }
+  }
+}

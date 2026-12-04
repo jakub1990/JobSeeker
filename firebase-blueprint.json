@@ -1,0 +1,455 @@
+{
+  "entities": {
+    "CandidateProfile": {
+      "title": "CandidateProfile",
+      "description": "Private CV profile, work preferences, and matching thresholds for a JobSeeker user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Candidate full name.",
+          "maxLength": 160
+        },
+        "headline": {
+          "type": "string",
+          "description": "Target role headline.",
+          "maxLength": 240
+        },
+        "cvText": {
+          "type": "string",
+          "description": "Extracted or pasted CV text used for job matching.",
+          "maxLength": 30000
+        },
+        "defaultCvVersion": {
+          "type": "string",
+          "description": "Default CV filename or version label.",
+          "maxLength": 160
+        },
+        "preferredWorkModes": {
+          "type": "array",
+          "description": "Preferred work modes (zdalnie, hybrydowo, stacjonarnie, nieokreślony)."
+        },
+        "minScoreThreshold": {
+          "type": "number",
+          "description": "Minimum CV match score threshold (0-100)."
+        },
+        "followUpBusinessDays": {
+          "type": "number",
+          "description": "Business days after CV sent before follow-up reminder triggers."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "headline",
+        "cvText",
+        "defaultCvVersion",
+        "preferredWorkModes",
+        "minScoreThreshold",
+        "followUpBusinessDays",
+        "updatedAt"
+      ]
+    },
+    "JobOffer": {
+      "title": "JobOffer",
+      "description": "Deduplicated job posting, Gemini match evaluation, application draft, and pipeline stage.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the job owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "numericId": {
+          "type": "number",
+          "description": "Stable numeric display identifier for the job."
+        },
+        "title": {
+          "type": "string",
+          "description": "Job title.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "company": {
+          "type": "string",
+          "description": "Company name.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "location": {
+          "type": "string",
+          "description": "Job location.",
+          "maxLength": 240
+        },
+        "workMode": {
+          "type": "string",
+          "description": "Normalized work mode.",
+          "enum": ["zdalnie", "hybrydowo", "stacjonarnie", "nieokreślony"],
+          "maxLength": 32
+        },
+        "source": {
+          "type": "string",
+          "description": "Origin portal or import source.",
+          "maxLength": 120
+        },
+        "url": {
+          "type": "string",
+          "description": "Original job posting URL.",
+          "maxLength": 2000
+        },
+        "canonicalUrl": {
+          "type": "string",
+          "description": "Canonicalized job posting URL.",
+          "maxLength": 2000
+        },
+        "urlHash": {
+          "type": "string",
+          "description": "SHA-256 hash of canonical URL.",
+          "maxLength": 128
+        },
+        "fingerprintHash": {
+          "type": "string",
+          "description": "Content fingerprint hash for cross-portal deduplication.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "titleCompanyHash": {
+          "type": "string",
+          "description": "Normalized title + company hash.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "description": {
+          "type": "string",
+          "description": "Job description excerpt.",
+          "maxLength": 15000
+        },
+        "salary": {
+          "type": "string",
+          "description": "Salary range if available.",
+          "maxLength": 200
+        },
+        "stage": {
+          "type": "string",
+          "description": "Current pipeline stage.",
+          "enum": [
+            "nowa",
+            "pominięta",
+            "wysłane",
+            "screening",
+            "rozmowa_techniczna",
+            "oferta",
+            "odmowa",
+            "zawieszone"
+          ],
+          "maxLength": 32
+        },
+        "matchScore": {
+          "type": "number",
+          "description": "AI match score 0-100 or null when unscored."
+        },
+        "matchSummary": {
+          "type": "string",
+          "description": "Concise match summary.",
+          "maxLength": 2000
+        },
+        "strengths": {
+          "type": "array",
+          "description": "Matched CV strengths (max 20 items)."
+        },
+        "gaps": {
+          "type": "array",
+          "description": "Identified skill gaps (max 20 items)."
+        },
+        "applicationDraft": {
+          "type": "string",
+          "description": "Draft outreach/application message.",
+          "maxLength": 8000
+        },
+        "draftTarget": {
+          "type": "string",
+          "description": "Target channel for the draft.",
+          "maxLength": 160
+        },
+        "cvVersion": {
+          "type": "string",
+          "description": "CV version used when applying.",
+          "maxLength": 160
+        },
+        "channel": {
+          "type": "string",
+          "description": "Application submission channel.",
+          "maxLength": 160
+        },
+        "recruiterContact": {
+          "type": "string",
+          "description": "Recruiter name or contact note.",
+          "maxLength": 240
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "ISO date string when CV was marked sent (or null).",
+          "maxLength": 64
+        },
+        "lastFollowUpAt": {
+          "type": "string",
+          "description": "ISO date string of latest follow-up (or null).",
+          "maxLength": 64
+        },
+        "lastStageChangeAt": {
+          "type": "string",
+          "description": "ISO date string of latest stage change.",
+          "maxLength": 64
+        },
+        "duplicateSources": {
+          "type": "array",
+          "description": "Merged duplicate source labels (max 30 items)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when offer was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "numericId",
+        "title",
+        "company",
+        "location",
+        "workMode",
+        "source",
+        "url",
+        "canonicalUrl",
+        "urlHash",
+        "fingerprintHash",
+        "titleCompanyHash",
+        "description",
+        "salary",
+        "stage",
+        "matchScore",
+        "matchSummary",
+        "strengths",
+        "gaps",
+        "applicationDraft",
+        "draftTarget",
+        "cvVersion",
+        "channel",
+        "recruiterContact",
+        "sentAt",
+        "lastFollowUpAt",
+        "lastStageChangeAt",
+        "duplicateSources",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobHistoryEntry": {
+      "title": "JobHistoryEntry",
+      "description": "Immutable timeline event on a job offer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobDocId": {
+          "type": "string",
+          "description": "Parent JobOffer document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromStage": {
+          "type": "string",
+          "description": "Previous stage or null.",
+          "maxLength": 32
+        },
+        "toStage": {
+          "type": "string",
+          "description": "New stage.",
+          "enum": [
+            "nowa",
+            "pominięta",
+            "wysłane",
+            "screening",
+            "rozmowa_techniczna",
+            "oferta",
+            "odmowa",
+            "zawieszone"
+          ],
+          "maxLength": 32
+        },
+        "note": {
+          "type": "string",
+          "description": "Event note.",
+          "maxLength": 1000
+        },
+        "cvVersion": {
+          "type": "string",
+          "description": "CV version used.",
+          "maxLength": 160
+        },
+        "channel": {
+          "type": "string",
+          "description": "Channel used.",
+          "maxLength": 160
+        },
+        "eventType": {
+          "type": "string",
+          "description": "History event category.",
+          "enum": ["created", "status_change", "cv_sent", "follow_up", "duplicate_merged"],
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of history event."
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobDocId",
+        "fromStage",
+        "toStage",
+        "note",
+        "cvVersion",
+        "channel",
+        "eventType",
+        "createdAt"
+      ]
+    },
+    "ImportLog": {
+      "title": "ImportLog",
+      "description": "Audit record of batch, Gmail, or live feed imports.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceName": {
+          "type": "string",
+          "description": "Feed or import source label.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "totalFetched": {
+          "type": "number",
+          "description": "Count of fetched postings."
+        },
+        "addedCount": {
+          "type": "number",
+          "description": "Count of newly created jobs."
+        },
+        "duplicateCount": {
+          "type": "number",
+          "description": "Count of deduplicated postings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of import."
+        }
+      },
+      "required": [
+        "ownerId",
+        "sourceName",
+        "totalFetched",
+        "addedCount",
+        "duplicateCount",
+        "createdAt"
+      ]
+    },
+    "DismissedOffer": {
+      "title": "DismissedOffer",
+      "description": "Permanent deduplication tombstone hashes for deleted job offers so future scans skip them.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "urlHash": {
+          "type": "string",
+          "description": "SHA-256 hash of canonical posting URL.",
+          "maxLength": 128
+        },
+        "fingerprintHash": {
+          "type": "string",
+          "description": "Content fingerprint hash of dismissed offer.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "titleCompanyHash": {
+          "type": "string",
+          "description": "Normalized title + company hash of dismissed offer.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when offer was dismissed."
+        }
+      },
+      "required": [
+        "ownerId",
+        "urlHash",
+        "fingerprintHash",
+        "titleCompanyHash",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/CandidateProfile" },
+      "description": "Owner-isolated CV profile and threshold settings (stored at profileId='main')."
+    },
+    "/users/{userId}/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/JobOffer" },
+      "description": "Owner-isolated job offers, match analyses, and pipeline status."
+    },
+    "/users/{userId}/jobs/{jobId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/JobHistoryEntry" },
+      "description": "Owner-isolated immutable timeline entries under a parent job offer."
+    },
+    "/users/{userId}/importLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ImportLog" },
+      "description": "Owner-isolated import history logs."
+    },
+    "/users/{userId}/dismissedOffers/{dismissId}": {
+      "schema": { "$ref": "#/entities/DismissedOffer" },
+      "description": "Owner-isolated tombstone hashes preventing deleted offers from reappearing on scans."
+    }
+  }
+}
