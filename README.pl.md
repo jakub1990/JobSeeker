@@ -4,6 +4,11 @@
 
 Narzędzie z AI do szukania pracy: zbiera oferty z wielu portali, usuwa duplikaty, ocenia ich dopasowanie do CV oraz śledzi aplikacje i follow-upy.
 
+## Demo
+
+
+https://github.com/user-attachments/assets/13a4c130-a8f0-4c64-a7d8-1eef18fae458
+
 ## Po co powstało
 
 Ręczne przeglądanie wielu portali zajmuje czas, a ta sama oferta pojawia się w kilku miejscach. Chciałem mieć jedną listę, uporządkowaną według dopasowania do mojego CV. Korzystam z JobSeekera we własnym szukaniu pracy.
