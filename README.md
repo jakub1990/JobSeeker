@@ -2,7 +2,14 @@
 
 **English** | [Polski](README.pl.md)
 
+
 AI-assisted job search tool that collects offers from multiple job boards, removes duplicates, scores them against your CV and tracks applications and follow-ups.
+
+## Demo
+
+
+https://github.com/user-attachments/assets/13a4c130-a8f0-4c64-a7d8-1eef18fae458
+
 
 ## Why I built it
 
